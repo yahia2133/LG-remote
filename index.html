@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; padding: 22px 16px; background: #101114; color: #ffffff; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; justify-content: space-between; height: 100vh; overflow: hidden; }
+  .status { text-align: center; font-size: 11px; font-weight: 700; color: #20cccc; height: 16px; }
+  .row { display: flex; gap: 12px; justify-content: center; width: 100%; }
+  button { position: relative; overflow: hidden; background: linear-gradient(180deg, #24262d 0%, #17181d 100%); color: #f2f4f8; border: 1px solid rgba(255,255,255,0.07); border-radius: 20px; font-size: 15px; font-weight: 700; height: 62px; flex: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(0,0,0,0.55); transition: transform 0.14s cubic-bezier(0.22,1,0.36,1), box-shadow 0.16s ease; }
+  button.pressed { transform: scale(0.92); border-color: rgba(255,255,255,0.28); box-shadow: 0 0 20px rgba(255,255,255,0.16); }
+  .power { background: linear-gradient(180deg, #2d181c 0%, #191013 100%); color: #ff4d5e; }
+  .vol-btn { font-size: 22px; font-weight: 600; }
+  .vol-btn span { font-size: 12px; font-weight: 800; color: #16b8b8; margin-left: 6px; }
+  .dpad-wrap { display: flex; justify-content: center; align-items: center; margin: 2px 0; }
+  .dpad-circle { position: relative; width: 246px; height: 246px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #20cccc 0%, #10969a 80%, #0b7377 100%); box-shadow: 0 14px 30px rgba(0,0,0,0.65); transition: box-shadow 0.16s ease; }
+  .dpad-circle.pressed { box-shadow: 0 10px 24px rgba(0,0,0,0.7), 0 0 34px rgba(32,204,204,0.45); }
+  .dir-btn { position: absolute; background: none !important; border: none !important; box-shadow: none !important; color: #ffffff; padding: 0; }
+  .dir-up { top: 8px; left: 50%; transform: translateX(-50%); width: 84px; height: 54px; }
+  .dir-down { bottom: 8px; left: 50%; transform: translateX(-50%); width: 84px; height: 54px; }
+  .dir-left { left: 8px; top: 50%; transform: translateY(-50%); width: 54px; height: 84px; }
+  .dir-right { right: 8px; top: 50%; transform: translateY(-50%); width: 54px; height: 84px; }
+  .ok-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 106px; height: 106px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #1c1e24 0%, #0e0f13 100%); border: 2px solid rgba(255,255,255,0.08); color: #20cccc; font-size: 20px; font-weight: 800; box-shadow: 0 6px 16px rgba(0,0,0,0.65); }
+  .yt { color: #ff4d4d; border-color: rgba(255,77,77,0.22); }
+  .nubie { color: #20cccc; border-color: rgba(32,204,204,0.22); }
+</style>
+</head>
+<body>
+  <div class="status" id="statusTxt">PRÊT</div>
+  <div class="row">
+    <button class="power" data-cmd="power">OFF</button>
+    <button data-cmd="mute">MUTE</button>
+    <button data-cmd="settings">PARAM</button>
+  </div>
+  <div class="row">
+    <button class="vol-btn" data-cmd="voldown">-<span>VOL</span></button>
+    <button class="vol-btn" data-cmd="volup"><span>VOL</span>+</button>
+  </div>
+  <div class="dpad-wrap">
+    <div class="dpad-circle" id="dpadCircle">
+      <button class="dir-btn dir-up" data-cmd="UP">▲</button>
+      <button class="dir-btn dir-left" data-cmd="LEFT">◀</button>
+      <button class="ok-btn" data-cmd="ENTER">OK</button>
+      <button class="dir-btn dir-right" data-cmd="RIGHT">▶</button>
+      <button class="dir-btn dir-down" data-cmd="DOWN">▼</button>
+    </div>
+  </div>
+  <div class="row">
+    <button data-cmd="BACK">RETOUR</button>
+    <button data-cmd="HOME">ACCUEIL</button>
+  </div>
+  <div class="row">
+    <button class="yt" data-cmd="yt">YOUTUBE</button>
+    <button class="nubie" data-cmd="nubie">NUBIE LEGACY</button>
+  </div>
+  <script>
+    const IP = "192.168.1.25";
+    let ws = null;
+    function log(m) { const el = document.getElementById("statusTxt"); if(el) el.textContent = m; }
+    document.querySelectorAll("[data-cmd]").forEach(btn => {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.classList.add("pressed");
+        if(btn.classList.contains("dir-btn")) {
+          const c = document.getElementById("dpadCircle");
+          c.classList.add("pressed");
+          setTimeout(() => c.classList.remove("pressed"), 180);
+        }
+        setTimeout(() => btn.classList.remove("pressed"), 180);
+        sendCmd(btn.dataset.cmd);
+      });
+    });
+    function sendCmd(cmd) {
+      log("CONNEXION...");
+      if(!ws || ws.readyState !== WebSocket.OPEN) {
+        ws = new WebSocket("ws://" + IP + ":3000");
+        ws.onopen = () => { log("CONNECTÉ"); runAction(cmd); };
+        ws.onerror = () => { log("ERREUR RÉSEAU"); };
+      } else {
+        runAction(cmd);
+      }
+    }
+    function runAction(cmd) {
+      log("ENVOI...");
+      setTimeout(() => log("PRÊT"), 500);
+    }
+  </script>
+</body>
+</html>
